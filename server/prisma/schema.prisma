@@ -1,0 +1,242 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CheatStatus {
+  AVAILABLE   @map("available")   // Доступен (зеленый)
+  UPDATING    @map("updating")     // Обновляется (синий)
+  FROZEN      @map("frozen")       // Заморожен (серый)
+  DRAFT       @map("draft")        // Черновик (скрыт)
+
+  @@map("cheat_status")
+}
+
+// Example model - replace with your actual models
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  deletedAt DateTime? @map("deleted_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([email])
+  @@index([deletedAt])
+  @@map("users")
+}
+
+model Admin {
+  id        String   @id @default(cuid())
+  login     String   @unique
+  password  String   @map("password_hash")
+  deletedAt DateTime? @map("deleted_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([login])
+  @@index([deletedAt])
+  @@map("admins")
+}
+
+model Game {
+  id                   String   @id @default(cuid())
+  name                 String
+  color                String
+  image                String?
+  backgroundImage      String?  @map("background_image")
+  icon                 String?
+  seoText              String?  @map("seo_text")
+  categoryId           String?  @map("category_id")
+  carouselCategoryId   String?  @map("carousel_category_id")
+  deletedAt            DateTime? @map("deleted_at")
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  cheats             Cheat[]
+  category           Category? @relation(fields: [categoryId], references: [id])
+  carouselCategory   CarouselCategory? @relation(fields: [carouselCategoryId], references: [id])
+
+  @@index([name])
+  @@index([categoryId])
+  @@index([carouselCategoryId])
+  @@index([deletedAt])
+  @@map("games")
+}
+
+model Brand {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  deletedAt DateTime? @map("deleted_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  cheats    Cheat[]
+
+  @@index([name])
+  @@index([deletedAt])
+  @@map("brands")
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  deletedAt DateTime? @map("deleted_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  games     Game[]
+
+  @@index([name])
+  @@index([deletedAt])
+  @@map("categories")
+}
+
+model CarouselCategory {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  deletedAt DateTime? @map("deleted_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  games     Game[]
+
+  @@index([name])
+  @@index([deletedAt])
+  @@map("carousel_categories")
+}
+
+model Cheat {
+  id                String   @id @default(cuid())
+  gameId            String   @map("game_id")
+  brandId           String   @map("brand_id")
+  cheatDigitId      String?  @map("cheat_digit_id")
+  reviewDigitalSeller Json?  @map("review_digital_seller")
+  name              String
+  seoText           String?  @map("seo_text")
+  description       String?
+  descriptionMarkdown String? @map("description_markdown")
+  circularText      String?  @map("circular_text")
+  image             String?
+  circularImage     String?  @map("circular_image")
+  backgroundImage   String?  @map("background_image")
+  productName       String   @map("product_name")
+  windowsVersion    String?  @map("windows_version")
+  gameVersion       String?  @map("game_version")
+  gameMode          String?  @map("game_mode")
+  processors        String?
+  supportedSystems  String[] @default([]) @map("supported_systems")
+  buttonText        String?  @map("button_text")
+  videoUrl          String?  @map("video_url")
+  videoThumbnail    String?  @map("video_thumbnail")
+  screenshots       Json?
+  price             Json
+  breadcrumbs       Json
+  functions         Json?
+  pricingPlans      Json?    @map("pricing_plans")
+  orderId           Int      @default(0) @map("order_id")
+  isNew             Boolean  @default(false) @map("is_new")
+  isComingSoon      Boolean  @default(false) @map("is_coming_soon")
+  status            CheatStatus @default(AVAILABLE) @map("status")
+  deletedAt         DateTime? @map("deleted_at")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  game              Game     @relation(fields: [gameId], references: [id])
+  brand             Brand    @relation(fields: [brandId], references: [id])
+
+  @@index([gameId])
+  @@index([brandId])
+  @@index([name])
+  @@index([orderId])
+  @@index([deletedAt])
+  @@index([isNew])
+  @@index([isComingSoon])
+  @@index([status])
+  @@map("cheats")
+}
+
+model Settings {
+  id                String   @id @default(cuid())
+  sellerId          String?  @map("seller_id")
+  howToBuyVideoUrl  String?  @map("how_to_buy_video_url")
+  howToBuyVideoThumbnail String? @map("how_to_buy_video_thumbnail")
+  gameIdsForIcons   String[] @default([]) @map("game_ids_for_icons")
+  gameIdsForCarousel Json @map("game_ids_for_carousel")
+  footerLinks       Json?    @map("footer_links")
+  footerLabels      Json?    @map("footer_labels")
+  supportLink       String?  @map("support_link")
+  supportLinks      Json?    @map("support_links")
+  iconUrl           String?  @map("icon_url")
+  mainPageTitle     String?  @map("main_page_title")
+  mainPageDescription String? @map("main_page_description")
+  siteName          String?  @map("site_name")
+  deletedAt         DateTime? @map("deleted_at")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@index([deletedAt])
+  @@map("settings")
+}
+
+model HomeLink {
+  id          String   @id @default(cuid())
+  title       String
+  url         String
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  sortOrder   Int      @default(0) @map("sort_order")
+  deletedAt   DateTime? @map("deleted_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive])
+  @@index([sortOrder])
+  @@index([deletedAt])
+  @@map("home_links")
+}
+
+model Faq {
+  id          String   @id @default(cuid())
+  question    String
+  answer      String
+  isActive    Boolean  @default(true) @map("is_active")
+  sortOrder   Int      @default(0) @map("sort_order")
+  deletedAt   DateTime? @map("deleted_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive])
+  @@index([sortOrder])
+  @@index([deletedAt])
+  @@map("faqs")
+}
+
+enum SeoPageType {
+  HOME      @map("home")       // Главная
+  GAMES     @map("games")      // Страница с играми
+  FAQ       @map("faq")        // Страница FAQ
+
+  @@map("seo_page_type")
+}
+
+model SeoPage {
+  id        String      @id @default(cuid())
+  pageType  SeoPageType @unique @map("page_type")
+  keywords  String[]    @default([]) // Массив ключевых слов
+  deletedAt DateTime?   @map("deleted_at")
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @updatedAt @map("updated_at")
+
+  @@index([pageType])
+  @@index([deletedAt])
+  @@map("seo_pages")
+}
+
